@@ -3,5 +3,6 @@
     "python.analysis.diagnosticSeverityOverrides": {
         "reportOptionalMemberAccess": "none",
         "reportGeneralTypeIssues": "none"
-    }
+    },
+    "python-envs.defaultEnvManager": "ms-python.python:venv"
 }
