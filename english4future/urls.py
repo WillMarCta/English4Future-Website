@@ -26,7 +26,7 @@ from teacher import views as teacher_views
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('English4Future', pages_views.English4Future, name='English4Future'),
+    path('', pages_views.English4Future, name='English4Future'),
     path('signup/', user_views.user_signup, name='signup'),
     path('signin/', user_views.user_signin, name='signin'),
     path('task/', include('task.urls')),
