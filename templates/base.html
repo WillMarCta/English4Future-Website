@@ -16,7 +16,7 @@
     </style>
 </head>
 
-<body class="bg-white text-slate-900">
+<body class="bg-zinc-100 text-slate-900">
 
     <nav class="flex justify-between items-center px-7 py-6 max-w-10xl mx-auto">
         <div class="text-3xl font-extrabold text-blue-600 tracking-tighter">
@@ -29,7 +29,7 @@
             {% if user.is_authenticated %}
                 {% if user.profile.role == 'teacher' %}
                     <a href="{% url 'my_students' %}" class="hover:text-blue-600 font-bold text-blue-500">★ Students</a>
-                    <a href="{% url 'task_list' %}" class="hover:text-blue-600">Manage Tasks</a>
+                    <a href="{% url 'manage_tasks' %}" class="hover:text-blue-600">Manage Tasks</a>
                 {% else %}
                     <a href="{% url 'task_list' %}" class="hover:text-blue-600">My Tasks</a>
                     <a href="{% url 'courses' %}" class="hover:text-blue-600">Courses</a>
