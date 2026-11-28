@@ -36,6 +36,14 @@ def manage_tasks(request):
         'students': students,
     })
 
+@is_teacher
+def delete_task(requeste, task_id):
+    """Delete a task created by the teacher."""
+    if request.method == 'post':
+        task = get_object_or_404(Task, id=task_id, created_by=request.user)
+        task.delete()
+    return redirect('manage_tasks')
+
 @is_student
 def complete_by_student(request, task_id):
     task = get_object_or_404(Task, id=task_id, user=request.user)
