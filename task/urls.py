@@ -7,4 +7,7 @@ urlpatterns = [
     path('delete/<int:task_id>/', views.delete_task, name='delete_task'),
     path('complete/student/<int:task_id>/',
          views.complete_by_student, name='complete_by_student'),
+    path('submission/edit/<int:task_id>/', views.edit_submission, name='edit_submission'),
 ]
+
+"""Route Prefix: The initial segment in the URL that identifies and routes the request to the corresponding view"""

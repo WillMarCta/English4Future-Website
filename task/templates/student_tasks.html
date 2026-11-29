@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto mt-10 px-6 pb-16">
+    <h1 class="text-3xl font-extrabold text-slate-800 mb-2">My Tasks</h1>
+    <p class="text-slate-500 mb-8">Track your pending assignments and completed work.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <!-- LEFT COLUMN: PENDING TASKS -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h2 class="text-xl font-bold text-slate-800 mb-4"> Pending Tasks</h2>
+
+            {% if pending_tasks %}
+                <div class="space-y-4">
+                    {% for task in pending_tasks %}
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 border-l-4 border-l-amber-500">
+                            <h3 class="text-lg font-bold text-slate-800">{{ task.title }}</h3>
+                            {% if task.description %}
+                                <p class="text-slate-600 text-sm mt-1">{{ task.description }}</p>
+                            {% endif %}
+
+                            <div class="mt-3 text-xs text-slate-500 space-y-1">
+                                <p><b>Created:</b> {{ task.created_at|date:"d/m/Y H:i" }}</p>
+                                {% if task.deadline %}
+                                    <p><b>Deadline:</b> {{ task.deadline|date:"d/m/Y H:i" }}</p>
+                                {% endif %}
+                                {% if task.created_by %}
+                                    <p><b>Teacher:</b> {{ task.created_by.username }}</p>
+                                {% endif %}
+                            </div>
+                                <form method="POST" action="{% url 'complete_by_student' task.id %}" enctype="multipart/form-data" class="mt-4 space-y-3">
+                                {% csrf_token %}
+                                <textarea name="student_comment" rows="2" placeholder="Add a comment or observation (optional)..."
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white focus:outline-none focus:border-blue-600"></textarea>
+
+                                <input type="file" name="attachment"
+                                    class="block w-full text-xs text-slate-500">
+
+                                <button type="submit"
+                                    class="bg-blue-600 text-white text-xs font-bold px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                                    Mark as completed
+                                </button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-slate-500 text-sm py-6 text-center">No pending tasks.</p>
+            {% endif %}
+        </div>
+
+        <!-- RIGHT COLUMN: COMPLETED TASKS -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <h2 class="text-xl font-bold text-slate-800 mb-4"> Completed Tasks</h2>
+
+            {% if completed_tasks %}
+                <div class="space-y-4">
+                    {% for task in completed_tasks %}
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 border-l-4 border-l-green-600">
+                            <div class="flex justify-between items-start gap-3">
+                                <h3 class="text-lg font-bold text-slate-800">{{ task.title }}</h3>
+                                <div class="flex flex-col items-end gap-2">
+                                    <span class="bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full">Completed</span>
+                                    {% if not task.completed_by_teacher %}
+                                        {% if not task.deadline or now <= task.deadline %}
+                                            <button type="button"
+                                                data-url="{% url 'edit_submission' task.id %}"
+                                                data-comment="{{ task.student_comment|default:'' }}"
+                                                data-file="{% if task.attachment %}{{ task.attachment.name }}{% endif %}"
+                                                onclick="openEditModal(this)"
+                                                class="w-full text-center bg-slate-800 text-white text-xs font-bold px-3 py-1 rounded-full hover:bg-slate-900 transition">
+                                                Edit
+                                            </button>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {% if task.description %}
+                                <p class="text-slate-600 text-sm mt-1">{{ task.description }}</p>
+                            {% endif %}
+
+                            <div class="mt-3 text-xs text-slate-500 space-y-1">
+                                <p><b>Created:</b> {{ task.created_at|date:"d/m/Y H:i" }}</p>
+                                {% if task.deadline %}
+                                    <p><b>Deadline:</b> {{ task.deadline|date:"d/m/Y H:i" }}</p>
+                                {% endif %}
+                                {% if task.created_by %}
+                                    <p><b>Teacher:</b> {{ task.created_by.username }}</p>
+                                {% endif %}
+                            </div>
+                            {% if task.student_comment %}
+                                <p class="mt-3 text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">
+                                    <b>Your comment:</b> {{ task.student_comment }}
+                                </p>
+                            {% endif %}
+
+                            {% if task.attachment %}
+                                <p class="mt-2 text-xs">
+                                    <a href="{{ task.attachment.url }}" target="_blank" class="text-blue-600 font-semibold hover:underline">
+                                        View attachment
+                                    </a>
+                                </p>
+                            {% endif %}
+
+ 
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-slate-500 text-sm py-6 text-center">No completed tasks yet.</p>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+<dialog id="editModal" class="rounded-2xl p-6 max-w-md w-full shadow-xl border border-slate-200 backdrop:bg-black/50">
+    <h3 class="text-lg font-bold text-slate-800 mb-4">Edit submission</h3>
+
+    <form id="editForm" method="POST" action="" enctype="multipart/form-data" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Comment / Observation</label>
+            <textarea id="editComment" name="student_comment" rows="3"
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-blue-600"></textarea>
+        </div>
+
+        <div id="currentFileBox" class="hidden bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-2">
+            <p class="text-slate-600"><b>Current file:</b> <span id="currentFileName"></span></p>
+            <label class="flex items-center gap-2 text-red-600 font-semibold cursor-pointer">
+                <input type="checkbox" id="removeAttachment" name="remove_attachment">
+                Remove current file
+            </label>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Replace or add file (optional)</label>
+            <input type="file" id="editFileInput" name="attachment"
+                class="block w-full text-xs text-slate-500">
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+            <button type="button" onclick="closeEditModal()"
+                class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">
+                Cancel
+            </button>
+            <button type="submit"
+                class="px-4 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+                Save changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    const editModal = document.getElementById('editModal');
+    const editForm = document.getElementById('editForm');
+    const editComment = document.getElementById('editComment');
+    const currentFileBox = document.getElementById('currentFileBox');
+    const currentFileName = document.getElementById('currentFileName');
+    const removeAttachment = document.getElementById('removeAttachment');
+    const editFileInput = document.getElementById('editFileInput');
+
+    function openEditModal(button) {
+        editForm.action = button.dataset.url;
+        editComment.value = button.dataset.comment || '';
+        removeAttachment.checked = false;
+        editFileInput.value = '';
+
+        if (button.dataset.file) {
+            currentFileName.textContent = button.dataset.file;
+            currentFileBox.classList.remove('hidden');
+        } else {
+            currentFileBox.classList.add('hidden');
+        }
+
+        editModal.showModal();
+    }
+
+    function closeEditModal() {
+        editModal.close();
+    }
+</script>
+{% endblock %}

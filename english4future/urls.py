@@ -22,6 +22,8 @@ from task import views as task_views
 from courses import views as courses_views
 from django.urls import include
 from teacher import views as teacher_views
+from django.conf import settings
+from django.conf.urls.static import static
 
 
 urlpatterns = [
@@ -39,3 +41,6 @@ urlpatterns = [
 admin.site.site_header = "English4Future Admin"
 admin.site.site_title = "English4Future Panel"
 admin.site.index_title = "Bienvenido al Panel de Control"
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

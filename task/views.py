@@ -4,13 +4,20 @@ from django.contrib.auth.models import User
 from users.models import Profile
 from users.decorators import is_student, is_teacher
 from .models import Task
+from django.utils import timezone
 
 # Create your views here.
 
 @is_student
 def task_list(request):
-    tasks = Task.objects.filter(user=request.user)
-    return render(request, 'tasks.html', {"tasks": tasks})
+    """Display pending and completed tasks assigned to the logged-in student."""
+    pending_tasks = Task.objects.filter(user=request.user, completed_by_student=False).order_by('-created_at')
+    completed_tasks = Task.objects.filter(user=request.user, completed_by_student=True).order_by('-created_at')
+    return render(request, 'student_tasks.html', {
+        "pending_tasks": pending_tasks,
+        "completed_tasks": completed_tasks,
+        "now": timezone.now(),
+    })
 
 @is_teacher
 def manage_tasks(request):
@@ -37,17 +44,39 @@ def manage_tasks(request):
     })
 
 @is_teacher
-def delete_task(requeste, task_id):
+def delete_task(request, task_id):
     """Delete a task created by the teacher."""
-    if request.method == 'post':
+    if request.method == 'POST':
         task = get_object_or_404(Task, id=task_id, created_by=request.user)
         task.delete()
     return redirect('manage_tasks')
 
 @is_student
 def complete_by_student(request, task_id):
-    task = get_object_or_404(Task, id=task_id, user=request.user)
-    task.completed_by_student = True
-    task.save()
+    """Submit a task with optional comment and attachment."""
+    if request.method == 'POST':
+        task = get_object_or_404(Task, id=task_id, user=request.user)
+        task.student_comment = request.POST.get('student_comment', '')
+        if 'attachment' in request.FILES:
+            task.attachment = request.FILES['attachment']
+        task.completed_by_student = True
+        task.save()
     return redirect('task_list')
 
+@is_student
+def edit_submission(request, task_id):
+    """Allow student to edit comment or attachment before the deadline and teacher approval."""
+    if request.method == 'POST':
+        task = get_object_or_404(Task, id=task_id, user=request.user)
+        within_deadline = task.deadline is None or timezone.now() <= task.deadline
+        if within_deadline and not task.completed_by_teacher:
+            task.student_comment = request.POST.get('student_comment', '')
+            if request.POST.get('remove_attachment') == 'on' and task.attachment:
+                task.attachment.delete(save=False)
+                task.attachment = None
+            if 'attachment' in request.FILES:
+                if task.attachment:
+                    task.attachment.delete(save=False)
+                task.attachment = request.FILES['attachment']
+            task.save()
+    return redirect('task_list')

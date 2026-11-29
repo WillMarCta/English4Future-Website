@@ -10,6 +10,8 @@ class Task(models.Model):
     completed_by_teacher = models.BooleanField(default=False)
     important = models.BooleanField(default=False)
     deadline = models.DateTimeField(blank=True, null=True)
+    student_comment = models.TextField(blank=True)
+    attachment = models.FileField(upload_to='task_attachments/', blank=True, null=True)
 
     # estudiante
     user = models.ForeignKey(
