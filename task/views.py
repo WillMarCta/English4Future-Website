@@ -76,11 +76,9 @@ def edit_task(request, task_id):
         task = get_object_or_404(Task, id=task_id, created_by=request.user)
         if not task.completed_by_student:
             title = request.POST.get('title')
-            student_id = request.POST.get('student_id')
-            if title and student_id:
+            if title:
                 task.title = title
                 task.description = request.POST.get('description', '')
-                task.user = get_object_or_404(User, id=student_id)
                 task.deadline = request.POST.get('deadline') or None
                 task.save()
     return redirect('manage_tasks')
