@@ -12,6 +12,8 @@ class Task(models.Model):
     deadline = models.DateTimeField(blank=True, null=True)
     student_comment = models.TextField(blank=True)
     attachment = models.FileField(upload_to='task_attachments/', blank=True, null=True)
+    teacher_feedback = models.TextField(blank=True)
+    score = models.CharField(max_length=10, blank=True, null=True)
 
     # estudiante
     user = models.ForeignKey(

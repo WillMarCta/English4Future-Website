@@ -9,7 +9,7 @@
 
         <!-- LEFT COLUMN: PENDING TASKS -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 class="text-xl font-bold text-slate-800 mb-4"> Pending Tasks</h2>
+            <h2 class="text-xl font-bold text-slate-800 mb-4">Pending Tasks</h2>
 
             {% if pending_tasks %}
                 <div class="space-y-4">
@@ -29,10 +29,17 @@
                                     <p><b>Teacher:</b> {{ task.created_by.username }}</p>
                                 {% endif %}
                             </div>
-                                <form method="POST" action="{% url 'complete_by_student' task.id %}" enctype="multipart/form-data" class="mt-4 space-y-3">
+
+                            {% if task.teacher_feedback %}
+                                <div class="mt-3 text-xs text-amber-900 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                                    <b>Teacher revision notes:</b> {{ task.teacher_feedback }}
+                                </div>
+                            {% endif %}
+
+                            <form method="POST" action="{% url 'complete_by_student' task.id %}" enctype="multipart/form-data" class="mt-4 space-y-3">
                                 {% csrf_token %}
                                 <textarea name="student_comment" rows="2" placeholder="Add a comment or observation (optional)..."
-                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white focus:outline-none focus:border-blue-600"></textarea>
+                                    class="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs bg-white focus:outline-none focus:border-blue-600">{{ task.student_comment }}</textarea>
 
                                 <input type="file" name="attachment"
                                     class="block w-full text-xs text-slate-500">
@@ -52,7 +59,7 @@
 
         <!-- RIGHT COLUMN: COMPLETED TASKS -->
         <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 class="text-xl font-bold text-slate-800 mb-4"> Completed Tasks</h2>
+            <h2 class="text-xl font-bold text-slate-800 mb-4">Completed Tasks</h2>
 
             {% if completed_tasks %}
                 <div class="space-y-4">
@@ -62,6 +69,9 @@
                                 <h3 class="text-lg font-bold text-slate-800">{{ task.title }}</h3>
                                 <div class="flex flex-col items-end gap-2">
                                     <span class="bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full">Completed</span>
+                                    {% if task.score %}
+                                        <span class="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full">Score: {{ task.score }}</span>
+                                    {% endif %}
                                     {% if not task.completed_by_teacher %}
                                         {% if not task.deadline or now <= task.deadline %}
                                             <button type="button"
@@ -69,7 +79,7 @@
                                                 data-comment="{{ task.student_comment|default:'' }}"
                                                 data-file="{% if task.attachment %}{{ task.attachment.name }}{% endif %}"
                                                 onclick="openEditModal(this)"
-                                                class="w-full text-center bg-slate-800 text-white text-xs font-bold px-3 py-1 rounded-full hover:bg-slate-900 transition">
+                                                class="w-full text-center bg-slate-200 text-slate-700 text-xs font-bold px-3 py-1 rounded-full hover:bg-slate-300 transition">
                                                 Edit
                                             </button>
                                         {% endif %}
@@ -90,6 +100,7 @@
                                     <p><b>Teacher:</b> {{ task.created_by.username }}</p>
                                 {% endif %}
                             </div>
+
                             {% if task.student_comment %}
                                 <p class="mt-3 text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200">
                                     <b>Your comment:</b> {{ task.student_comment }}
@@ -104,7 +115,11 @@
                                 </p>
                             {% endif %}
 
- 
+                            {% if task.teacher_feedback %}
+                                <p class="mt-3 text-xs text-green-900 bg-green-50 p-2.5 rounded-lg border border-green-200">
+                                    <b>Teacher feedback:</b> {{ task.teacher_feedback }}
+                                </p>
+                            {% endif %}
                         </div>
                     {% endfor %}
                 </div>
@@ -115,6 +130,7 @@
 
     </div>
 </div>
+
 <dialog id="editModal" class="rounded-2xl p-6 max-w-md w-full shadow-xl border border-slate-200 backdrop:bg-black/50">
     <h3 class="text-lg font-bold text-slate-800 mb-4">Edit submission</h3>
 

@@ -1,99 +1,177 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto mt-10 px-6 pb-16">
+<div class="max-w-7xl mx-auto mt-10 px-6 pb-16">
     <h1 class="text-3xl font-extrabold text-slate-800 mb-2">Manage Tasks</h1>
-    <p class="text-slate-500 mb-8">Crea tareas y asígnalas a tus estudiantes.</p>
+    <p class="text-slate-500 mb-8">Create assignments, review submissions, and track completed work.</p>
 
-    <!-- 1. FORMULARIO PARA CREAR TAREA -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-10">
-        <h2 class="text-xl font-bold text-slate-800 mb-4">➕ Nueva tarea</h2>
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
 
-        <form method="POST" class="space-y-4">
-            {% csrf_token %}
+        <!-- LEFT SIDEBAR: PREVIOUS TASKS -->
+        <aside class="lg:col-span-1 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm max-h-[75vh] overflow-y-auto">
+            <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide mb-3">
+                Previous Tasks ({{ previous_tasks|length }})
+            </h2>
 
-            <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Título</label>
-                <input type="text" name="title" required placeholder="Ej. Practicar Present Perfect"
-                    class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-600">
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Estudiante</label>
-                    <select name="student_id" required
-                        class="w-full border border-slate-300 rounded-xl px-4 py-2 bg-white focus:outline-none focus:border-blue-600">
-                        <option value="">Selecciona un alumno...</option>
-                        {% for s in students %}
-                            <option value="{{ s.user.id }}">{{ s.user.username }}</option>
-                        {% endfor %}
-                    </select>
+            {% if previous_tasks %}
+                <div class="space-y-2">
+                    {% for task in previous_tasks %}
+                        <button type="button"
+                            data-title="{{ task.title }}"
+                            data-student="{{ task.user.username }}"
+                            data-description="{{ task.description|default:'' }}"
+                            data-created="{{ task.created_at|date:'d/m/Y H:i' }}"
+                            data-deadline="{% if task.deadline %}{{ task.deadline|date:'d/m/Y H:i' }}{% else %}None{% endif %}"
+                            data-comment="{{ task.student_comment|default:'' }}"
+                            data-attachment="{% if task.attachment %}{{ task.attachment.url }}{% endif %}"
+                            data-feedback="{{ task.teacher_feedback|default:'' }}"
+                            data-score="{{ task.score|default:'' }}"
+                            onclick="openPreviousModal(this)"
+                            class="w-full text-left px-3 py-2 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200 transition text-xs truncate">
+                            <span class="font-bold text-slate-800">{{ task.title }}</span>
+                            <span class="text-slate-500"> - {{ task.user.username }}</span>
+                        </button>
+                    {% endfor %}
                 </div>
+            {% else %}
+                <p class="text-xs text-slate-400">No reviewed tasks yet.</p>
+            {% endif %}
+        </aside>
 
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-1">Fecha límite (opcional)</label>
-                    <input type="datetime-local" name="deadline"
-                        class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-600">
-                </div>
-            </div>
+        <!-- MAIN CONTENT: NEW TASK + ACTIVE TASKS -->
+        <div class="lg:col-span-3">
 
-            <div>
-                <label class="block text-sm font-semibold text-slate-700 mb-1">Descripción (opcional)</label>
-                <textarea name="description" rows="3" placeholder="Instrucciones de la tarea..."
-                    class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-600"></textarea>
-            </div>
+            <!-- 1. CREATE TASK FORM -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm mb-10">
+                <h2 class="text-xl font-bold text-slate-800 mb-4">New Task</h2>
 
-            <button type="submit"
-                class="bg-blue-600 text-white font-bold px-6 py-2.5 rounded-xl hover:bg-blue-700 transition">
-                Asignar tarea
-            </button>
-        </form>
-    </div>
+                <form method="POST" class="space-y-4">
+                    {% csrf_token %}
 
-    <!-- 2. LISTA DE TAREAS CREADAS -->
-    <h2 class="text-xl font-bold text-slate-800 mb-4">📋 Tareas asignadas</h2>
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Title</label>
+                        <input type="text" name="title" required placeholder="e.g. Practice Present Perfect"
+                            class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-600">
+                    </div>
 
-    {% if tasks %}
-        <div class="space-y-4">
-            {% for task in tasks %}
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-5 border-l-4 border-l-blue-600">
-                    <div class="flex justify-between items-start gap-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <h3 class="text-lg font-bold text-slate-800">{{ task.title }}</h3>
-                            {% if task.description %}
-                                <p class="text-slate-600 text-sm mt-1">{{ task.description }}</p>
-                            {% endif %}
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Student</label>
+                            <select name="student_id" required
+                                class="w-full border border-slate-300 rounded-xl px-4 py-2 bg-white focus:outline-none focus:border-blue-600">
+                                <option value="">Select a student...</option>
+                                {% for s in students %}
+                                    <option value="{{ s.user.id }}">{{ s.user.username }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
 
-                        {% if task.completed_by_student %}
-                            <span class="bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full">✔ Completada</span>
-                        {% else %}
-                            <span class="bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">⏳ Pendiente</span>
-                        {% endif %}
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-1">Deadline (optional)</label>
+                            <input type="datetime-local" name="deadline"
+                                class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-600">
+                        </div>
                     </div>
 
-                    <div class="mt-3 text-xs text-slate-500 flex flex-wrap gap-4">
-                        <span><b>Alumno:</b> {{ task.user.username }}</span>
-                        <span><b>Creada:</b> {{ task.created_at|date:"d/m/Y H:i" }}</span>
-                        {% if task.deadline %}
-                            <span><b>Entrega:</b> {{ task.deadline|date:"d/m/Y H:i" }}</span>
-                        {% endif %}
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-1">Description (optional)</label>
+                        <textarea name="description" rows="3" placeholder="Task instructions..."
+                            class="w-full border border-slate-300 rounded-xl px-4 py-2 focus:outline-none focus:border-blue-600"></textarea>
                     </div>
-                        <div class="mt-4 flex justify-end">
-                             <button type="button"
-                                data-url="{% url 'delete_task' task.id %}"
-                                onclick="openDeleteModal(this)"
-                                    class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-red-700 transition">
-                                    Delete
-                                </button>
-                            </div>   
+
+                    <button type="submit"
+                        class="bg-blue-600 text-white font-bold px-6 py-2.5 rounded-xl hover:bg-blue-700 transition">
+                        Assign Task
+                    </button>
+                </form>
+            </div>
+
+            <!-- 2. ACTIVE TASKS LIST -->
+            <h2 class="text-xl font-bold text-slate-800 mb-4">Assigned Tasks</h2>
+
+            {% if tasks %}
+                <div class="space-y-4">
+                    {% for task in tasks %}
+                        <div class="bg-white border border-slate-200 rounded-xl p-5 border-l-4 border-l-blue-600 shadow-sm">
+                            <div class="flex justify-between items-start gap-4">
+                                <div>
+                                    <h3 class="text-lg font-bold text-slate-800">{{ task.title }}</h3>
+                                    {% if task.description %}
+                                        <p class="text-slate-600 text-sm mt-1">{{ task.description }}</p>
+                                    {% endif %}
+                                </div>
+
+                                {% if task.completed_by_student %}
+                                    <span class="bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full">Waiting Review</span>
+                                {% else %}
+                                    <span class="bg-amber-100 text-amber-700 text-xs font-bold px-3 py-1 rounded-full">Pending</span>
+                                {% endif %}
+                            </div>
+
+                            <div class="mt-3 text-xs text-slate-500 flex flex-wrap gap-4">
+                                <span><b>Student:</b> {{ task.user.username }}</span>
+                                <span><b>Created:</b> {{ task.created_at|date:"d/m/Y H:i" }}</span>
+                                {% if task.deadline %}
+                                    <span><b>Deadline:</b> {{ task.deadline|date:"d/m/Y H:i" }}</span>
+                                {% endif %}
+                            </div>
+
+                            {% if task.student_comment %}
+                                <p class="mt-3 text-xs text-slate-700 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                                    <b>Student comment:</b> {{ task.student_comment }}
+                                </p>
+                            {% endif %}
+
+                            {% if task.attachment %}
+                                <p class="mt-2 text-xs">
+                                    <a href="{{ task.attachment.url }}" target="_blank" class="text-blue-600 font-semibold hover:underline">
+                                        View student attachment
+                                    </a>
+                                </p>
+                            {% endif %}
+
+                            <div class="mt-4 flex justify-end gap-2">
+                                {% if task.completed_by_student %}
+                                    <button type="button"
+                                        data-url="{% url 'review_task' task.id %}"
+                                        data-title="{{ task.title }}"
+                                        data-feedback="{{ task.teacher_feedback|default:'' }}"
+                                        data-score="{{ task.score|default:'' }}"
+                                        onclick="openReviewModal(this)"
+                                        class="bg-green-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-green-700 transition">
+                                        Review
+                                    </button>
+                                {% else %}
+                                    <button type="button"
+                                        data-url="{% url 'edit_task' task.id %}"
+                                        data-title="{{ task.title }}"
+                                        data-description="{{ task.description|default:'' }}"
+                                        data-student="{{ task.user.username }}"
+                                        data-deadline="{% if task.deadline %}{{ task.deadline|date:'Y-m-d\TH:i' }}{% endif %}"
+                                        onclick="openEditTaskModal(this)"
+                                        class="bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-slate-900 transition">
+                                        Edit
+                                    </button>
+                                    <button type="button"
+                                        data-url="{% url 'delete_task' task.id %}"
+                                        onclick="openDeleteModal(this)"
+                                        class="bg-red-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-red-700 transition">
+                                        Delete
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
                 </div>
-            {% endfor %}
+            {% else %}
+                <p class="text-slate-500 text-center py-6">No active tasks assigned.</p>
+            {% endif %}
+
         </div>
-    {% else %}
-        <p class="text-slate-500 text-center py-6">Todavía no has asignado ninguna tarea.</p>
-    {% endif %}
+    </div>
 </div>
+
+<!-- MODAL 1: DELETE CONFIRMATION -->
 <dialog id="deleteModal" class="rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-200 backdrop:bg-black/50">
     <h3 class="text-lg font-bold text-slate-800 mb-2">Delete task</h3>
     <p class="text-sm text-slate-600 mb-6">Are you sure you want to delete this?</p>
@@ -113,6 +191,149 @@
         </form>
     </div>
 </dialog>
+
+<!-- MODAL 2: EDIT PENDING TASK -->
+<dialog id="editTaskModal" class="rounded-2xl p-6 max-w-md w-full shadow-xl border border-slate-200 backdrop:bg-black/50">
+    <h3 class="text-lg font-bold text-slate-800 mb-4">Edit Task</h3>
+
+    <form id="editTaskForm" method="POST" action="" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Title</label>
+            <input type="text" id="editTaskTitle" name="title" required
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Student</label>
+            <p id="editTaskStudent" class="w-full border border-slate-200 bg-slate-50 rounded-lg px-3 py-2 text-sm text-slate-600"></p>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Deadline (optional)</label>
+            <input type="datetime-local" id="editTaskDeadline" name="deadline"
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+            <textarea id="editTaskDescription" name="description" rows="3"
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+            <button type="button" onclick="closeEditTaskModal()"
+                class="px-4 py-2 text-sm font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">
+                Cancel
+            </button>
+            <button type="submit"
+                class="px-4 py-2 text-sm font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition">
+                Save changes
+            </button>
+        </div>
+    </form>
+</dialog>
+
+<!-- MODAL 3: REVIEW (APPROVE OR RETURN FOR REVISION) -->
+<dialog id="reviewModal" class="rounded-2xl p-6 max-w-md w-full shadow-xl border border-slate-200 backdrop:bg-black/50">
+    <h3 class="text-lg font-bold text-slate-800 mb-1">Review Submission</h3>
+    <p id="reviewTaskTitle" class="text-xs text-slate-500 mb-4"></p>
+
+    <form id="reviewForm" method="POST" action="" class="space-y-4">
+        {% csrf_token %}
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Teacher Feedback (optional)</label>
+            <textarea id="reviewFeedback" name="teacher_feedback" rows="3" placeholder="Write feedback or revision notes..."
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600"></textarea>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Score (optional, only for approval)</label>
+            <input type="text" id="reviewScore" name="score" placeholder="e.g. 95/100 or A+"
+                class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div class="flex justify-between items-center">
+                <label class="text-xs font-semibold text-slate-700">New deadline (if returning)</label>
+                <button type="button" onclick="setAuto24Hours()"
+                    class="text-xs font-bold text-blue-600 hover:underline">
+                    Auto-set 24 hours
+                </button>
+            </div>
+            <input type="datetime-local" id="reviewNewDeadline" name="new_deadline"
+                class="w-full border border-slate-300 rounded-lg px-3 py-1.5 text-xs bg-white focus:outline-none focus:border-blue-600">
+            <p id="auto24Note" class="text-xs text-slate-500">Leave empty to automatically grant 24 hours.</p>
+        </div>
+
+        <div class="flex justify-between items-center gap-2 pt-2">
+            <button type="button" onclick="closeReviewModal()"
+                class="px-3 py-2 text-xs font-semibold text-slate-600 bg-slate-100 rounded-lg hover:bg-slate-200 transition">
+                Cancel
+            </button>
+            <div class="flex gap-2">
+                <button type="submit" name="action" value="return"
+                    class="px-3 py-2 text-xs font-bold text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition">
+                    Return for revision
+                </button>
+                <button type="submit" name="action" value="approve"
+                    class="px-4 py-2 text-xs font-bold text-white bg-green-600 rounded-lg hover:bg-green-700 transition">
+                    Approve
+                </button>
+            </div>
+        </div>
+    </form>
+</dialog>
+
+<!-- MODAL 4: PREVIOUS TASK DETAILS (READ-ONLY) -->
+<dialog id="previousTaskModal" class="rounded-2xl p-6 max-w-lg w-full shadow-xl border border-slate-200 backdrop:bg-black/50">
+    <div class="flex justify-between items-start gap-4 mb-4">
+        <div>
+            <h3 id="prevTitle" class="text-xl font-bold text-slate-800"></h3>
+            <p class="text-xs text-green-700 font-semibold mt-1">Reviewed &amp; Completed</p>
+        </div>
+        <span id="prevScoreBadge" class="hidden bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1 rounded-full"></span>
+    </div>
+
+    <div class="space-y-3 text-sm text-slate-700">
+        <div class="text-xs text-slate-500 flex flex-wrap gap-4 border-b border-slate-200 pb-3">
+            <span><b>Student:</b> <span id="prevStudent"></span></span>
+            <span><b>Created:</b> <span id="prevCreated"></span></span>
+            <span><b>Deadline:</b> <span id="prevDeadline"></span></span>
+        </div>
+
+        <div id="prevDescBox">
+            <p class="text-xs font-bold text-slate-500 uppercase">Description</p>
+            <p id="prevDescription" class="mt-1 text-sm"></p>
+        </div>
+
+        <div id="prevCommentBox" class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+            <p class="text-xs font-bold text-slate-500 uppercase">Student Comment</p>
+            <p id="prevComment" class="mt-1 text-sm"></p>
+        </div>
+
+        <div id="prevAttachmentBox">
+            <a id="prevAttachmentLink" href="" target="_blank" class="text-xs font-bold text-blue-600 hover:underline">
+                View student attachment
+            </a>
+        </div>
+
+        <div id="prevFeedbackBox" class="bg-green-50 border border-green-200 rounded-lg p-3">
+            <p class="text-xs font-bold text-green-700 uppercase">Teacher Feedback</p>
+            <p id="prevFeedback" class="mt-1 text-sm text-slate-800"></p>
+        </div>
+    </div>
+
+    <div class="flex justify-end mt-6">
+        <button type="button" onclick="closePreviousModal()"
+            class="px-4 py-2 text-sm font-semibold text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200 transition">
+            Close
+        </button>
+    </div>
+</dialog>
+
 <script>
     const deleteModal = document.getElementById('deleteModal');
     const deleteForm = document.getElementById('deleteForm');
@@ -124,6 +345,108 @@
 
     function closeDeleteModal() {
         deleteModal.close();
+    }
+
+    const editTaskModal = document.getElementById('editTaskModal');
+    const editTaskForm = document.getElementById('editTaskForm');
+    const editTaskTitle = document.getElementById('editTaskTitle');
+    const editTaskStudent = document.getElementById('editTaskStudent');
+    const editTaskDeadline = document.getElementById('editTaskDeadline');
+    const editTaskDescription = document.getElementById('editTaskDescription');
+
+    function openEditTaskModal(button) {
+        editTaskForm.action = button.dataset.url;
+        editTaskTitle.value = button.dataset.title || '';
+        editTaskStudent.textContent = button.dataset.student || '';
+        editTaskDeadline.value = button.dataset.deadline || '';
+        editTaskDescription.value = button.dataset.description || '';
+        editTaskModal.showModal();
+    }
+
+    function closeEditTaskModal() {
+        editTaskModal.close();
+    }
+
+    const reviewModal = document.getElementById('reviewModal');
+    const reviewForm = document.getElementById('reviewForm');
+    const reviewTaskTitle = document.getElementById('reviewTaskTitle');
+    const reviewFeedback = document.getElementById('reviewFeedback');
+    const reviewScore = document.getElementById('reviewScore');
+    const reviewNewDeadline = document.getElementById('reviewNewDeadline');
+    const auto24Note = document.getElementById('auto24Note');
+
+    function openReviewModal(button) {
+        reviewForm.action = button.dataset.url;
+        reviewTaskTitle.textContent = button.dataset.title || '';
+        reviewFeedback.value = button.dataset.feedback || '';
+        reviewScore.value = button.dataset.score || '';
+        reviewNewDeadline.value = '';
+        auto24Note.textContent = 'Leave empty to automatically grant 24 hours.';
+        reviewModal.showModal();
+    }
+
+    function setAuto24Hours() {
+        reviewNewDeadline.value = '';
+        auto24Note.textContent = 'Auto-set active: 24 hours will be assigned on return.';
+    }
+
+    function closeReviewModal() {
+        reviewModal.close();
+    }
+
+    const previousTaskModal = document.getElementById('previousTaskModal');
+
+    function openPreviousModal(button) {
+        document.getElementById('prevTitle').textContent = button.dataset.title || '';
+        document.getElementById('prevStudent').textContent = button.dataset.student || '';
+        document.getElementById('prevCreated').textContent = button.dataset.created || '';
+        document.getElementById('prevDeadline').textContent = button.dataset.deadline || 'None';
+
+        const scoreBadge = document.getElementById('prevScoreBadge');
+        if (button.dataset.score) {
+            scoreBadge.textContent = 'Score: ' + button.dataset.score;
+            scoreBadge.classList.remove('hidden');
+        } else {
+            scoreBadge.classList.add('hidden');
+        }
+
+        const descBox = document.getElementById('prevDescBox');
+        if (button.dataset.description) {
+            document.getElementById('prevDescription').textContent = button.dataset.description;
+            descBox.classList.remove('hidden');
+        } else {
+            descBox.classList.add('hidden');
+        }
+
+        const commentBox = document.getElementById('prevCommentBox');
+        if (button.dataset.comment) {
+            document.getElementById('prevComment').textContent = button.dataset.comment;
+            commentBox.classList.remove('hidden');
+        } else {
+            commentBox.classList.add('hidden');
+        }
+
+        const attachBox = document.getElementById('prevAttachmentBox');
+        if (button.dataset.attachment) {
+            document.getElementById('prevAttachmentLink').href = button.dataset.attachment;
+            attachBox.classList.remove('hidden');
+        } else {
+            attachBox.classList.add('hidden');
+        }
+
+        const feedbackBox = document.getElementById('prevFeedbackBox');
+        if (button.dataset.feedback) {
+            document.getElementById('prevFeedback').textContent = button.dataset.feedback;
+            feedbackBox.classList.remove('hidden');
+        } else {
+            feedbackBox.classList.add('hidden');
+        }
+
+        previousTaskModal.showModal();
+    }
+
+    function closePreviousModal() {
+        previousTaskModal.close();
     }
 </script>
 {% endblock %}
