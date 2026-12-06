@@ -1,13 +1,42 @@
-from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
-from users.decorators import is_teacher
+from django.shortcuts import render, get_object_or_404
+from .models import Course, LessonProgress
 
 
 @login_required
 def courses(request):
-    return render(request, 'courses.html')
+    """Display all CEFR courses with unit, lesson, and progress counts."""
+    all_courses = Course.objects.prefetch_related('units__lessons').all()
+    completed_lesson_ids = set(
+        LessonProgress.objects.filter(
+            student=request.user,
+            completed=True,
+        ).values_list('lesson_id', flat=True)
+    )
 
+    course_cards = []
+    for course in all_courses:
+        units = course.units.all()
+        lesson_ids = [
+            lesson.id
+            for unit in units
+            for lesson in unit.lessons.all()
+        ]
+        total_lessons = len(lesson_ids)
+        completed_count = sum(1 for lid in lesson_ids if lid in completed_lesson_ids)
+        progress_percent = int((completed_count / total_lessons) * 100) if total_lessons > 0 else 0
 
-@is_teacher
-def create_course(request):
-    return render(request, 'courses.html')
+        course_cards.append({
+            'course': course,
+            'units_count': units.count(),
+            'lessons_count': total_lessons,
+            'progress_percent': progress_percent,
+        })
+
+    return render(request, 'courses.html', {'course_cards': course_cards})
+
+@login_required
+def course_detail(request, course_id):
+    """Display a course details with its units and lessons"""
+    course = get_object_or_404(Course, id=course_id)
+    units = course.units.prefetch_related('lessons').all()
