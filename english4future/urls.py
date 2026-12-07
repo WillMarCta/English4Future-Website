@@ -33,9 +33,11 @@ urlpatterns = [
     path('signin/', user_views.user_signin, name='signin'),
     path('task/', include('task.urls')),
     path('courses/', courses_views.courses, name='courses'),
+    path('courses/<int:course_id>/', courses_views.course_detail, name='course_detail'),
     path('dashboard/', pages_views.dashboard, name='dashboard'),
     path('logout/', user_views.signout, name='logout'),
     path('teacher/', include('teacher.urls')),
+ 
 ]
 
 admin.site.site_header = "English4Future Admin"

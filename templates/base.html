@@ -31,9 +31,9 @@
                     <a href="{% url 'my_students' %}" class="hover:text-blue-600 font-bold text-blue-500">★ Students</a>
                     <a href="{% url 'manage_tasks' %}" class="hover:text-blue-600">Manage Tasks</a>
                 {% else %}
-                    <a href="{% url 'task_list' %}" class="hover:text-blue-600">My Tasks</a>
-                    <a href="{% url 'courses' %}" class="hover:text-blue-600">Courses</a>
+                    <a href="{% url 'task_list' %}" class="hover:text-blue-600">My Tasks</a> 
                 {% endif %}
+                <a href="{% url 'courses' %}" class="hover:text-blue-600">Courses</a>
             {% endif %}
         </div>
         {% endblock %}

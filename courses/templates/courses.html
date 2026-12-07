@@ -37,7 +37,7 @@
                         <div class="bg-indigo-600 h-2 rounded-full transition-all" style="width: {{ item.progress_percent }}%;"></div>
                     </div>
 
-                    <a href="#" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition">
+                    <a href="{% url 'course_detail' item.course.id %}" class="block w-full text-center bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition">
                         Open Course
                     </a>
                 </div>

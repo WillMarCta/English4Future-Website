@@ -40,3 +40,26 @@ def course_detail(request, course_id):
     """Display a course details with its units and lessons"""
     course = get_object_or_404(Course, id=course_id)
     units = course.units.prefetch_related('lessons').all()
+    completed_lesson_ids = set(
+        LessonProgress.objects.filter(
+            student=request.user,
+            completed=True,
+        ).values_list('lesson_id', flat=True)
+    )
+
+    can_manage = (
+        hasattr(request.user, 'profile')
+        and request.user.profile.role in ('teacher', 'admin')
+
+    )
+
+    return render(
+        request,
+        'course_detail.html',
+        {
+            'course': course,
+            'units': units,
+            'completed_lesson_ids': completed_lesson_ids,
+            'can_manage': can_manage,
+        },
+    )   
