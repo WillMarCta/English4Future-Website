@@ -1,6 +1,9 @@
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, get_object_or_404
-from .models import Course, LessonProgress
+from django.shortcuts import render, get_object_or_404, redirect
+from users.decorators import is_teacher_or_admin
+from .forms import UnitForm
+from .models import Course, LessonProgress, Unit, LessonProgress
+
 
 
 @login_required
@@ -63,3 +66,65 @@ def course_detail(request, course_id):
             'can_manage': can_manage,
         },
     )   
+
+@is_teacher_or_admin
+def unit_create(request, course_id):
+    """Create a new unit inside a specific course."""
+    course = get_object_or_404(Course, id=course_id)
+
+    if request.method == 'POST':
+        form = UnitForm(request.POST)
+        if form.is_valid():
+            unit = form.save(commit=False)
+            unit.course = course
+            unit.created_by = request.user
+            unit.save()
+            return redirect('course_detail', course_id=course.id)
+
+    else:
+        form = UnitForm()            
+
+    return render(
+        request,
+        'unit_form.html',
+        {
+            'course': course,
+            'form': form,
+            'is_edit': False,
+        },
+    )
+
+@is_teacher_or_admin
+def unit_edit(request, unit_id):
+    """Edit an existing unit inside a coure"""
+    unit = get_object_or_404(Unit, id=unit_id)
+    course = unit.course
+
+    if request.method == 'POST':
+        form = UnitForm(request.POST, instance=unit)
+        if form.is_valid():
+            form.save()
+            return redirect('course_detail', course_id=course.id)
+        else:
+            form = UnitForm(Instance=unit)
+
+    return render(
+        request,
+        'unit_form.html',
+        {
+            'course': course,
+            'form': form,
+            'is_edit': True,
+        },
+    )
+
+@is_teacher_or_admin
+def unit_delete(request, unit_id):
+    """Delete an existing unit."""
+    unit = get_object_or_404(Unit, id=unit_id)
+    course = unit.course
+
+    if request.method == 'POST':
+        unit.delete()
+
+    return redirect('course_detail', course_id=course.id)
