@@ -37,6 +37,7 @@ urlpatterns = [
     path('courses/<int:course_id>/units/create/', courses_views.unit_create, name='unit_create'),
     path('courses/units/<int:unit_id>/edit/', courses_views.unit_edit, name='unit_edit'),
     path('courses/units/<int:unit_id>/delete/', courses_views.unit_delete, name='unit_delete'),
+    path('courses/units/<int:unit_id>/lessons/create/', courses_views.lesson_create, name='lesson_create'),
     path('dashboard/', pages_views.dashboard, name='dashboard'),
     path('logout/', user_views.signout, name='logout'),
     path('teacher/', include('teacher.urls')),

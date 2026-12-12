@@ -1,8 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404, redirect
 from users.decorators import is_teacher_or_admin
-from .forms import UnitForm
-from .models import Course, LessonProgress, Unit, LessonProgress
+from .forms import LessonForm, UnitForm
+from .models import Course, Lesson, LessonProgress, Unit
 
 
 
@@ -105,8 +105,8 @@ def unit_edit(request, unit_id):
         if form.is_valid():
             form.save()
             return redirect('course_detail', course_id=course.id)
-        else:
-            form = UnitForm(Instance=unit)
+    else:
+        form = UnitForm(instance=unit)
 
     return render(
         request,
@@ -128,3 +128,33 @@ def unit_delete(request, unit_id):
         unit.delete()
 
     return redirect('course_detail', course_id=course.id)
+
+
+@is_teacher_or_admin
+def lesson_create(request, unit_id):
+    """Create a new lesson inside a specific unit"""
+    unit = get_object_or_404(Unit, id=unit_id)
+    course = unit.course
+
+    if request.method == 'POST':
+        form = LessonForm(request.POST, request.FILES)
+        if form.is_valid():
+            lesson = form.save(commit=False)
+            lesson.unit = unit
+            lesson.created_by = request.user
+            lesson.save()
+            return redirect('course_detail', course_id=course.id)
+    
+    else: form = LessonForm() 
+
+    return render(
+        request, 
+        'lesson_form.html',
+        {
+            'course': course,
+            'unit': unit,
+            'form': form,
+            'is_edit': False,
+        },
+
+    )
