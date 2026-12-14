@@ -79,7 +79,8 @@ def unit_create(request, course_id):
             unit.course = course
             unit.created_by = request.user
             unit.save()
-            return redirect('course_detail', course_id=course.id)
+             
+            return redirect('lesson_create', unit_id=unit.id)
 
     else:
         form = UnitForm()            
@@ -158,3 +159,4 @@ def lesson_create(request, unit_id):
         },
 
     )
+
