@@ -160,3 +160,27 @@ def lesson_create(request, unit_id):
 
     )
 
+@is_teacher_or_admin
+def lesson_edit(request, lesson_id):
+    """Edit an existing lesson inside a unit."""
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+    course = lesson.unit.course
+
+    if request.method == 'POST':
+        form = LessonForm(request.POST, request.FILES, instance=lesson)
+        if form.is_valid():
+            form.save()
+
+    return redirect('course_detail', course_id=course.id)
+
+
+@is_teacher_or_admin
+def lesson_delete(request, lesson_id):
+    """Delete an existing lesson."""
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+    course = lesson.unit.course
+
+    if request.method == 'POST':
+        lesson.delete()
+
+    return redirect('course_detail', course_id=course.id)

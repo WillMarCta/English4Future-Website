@@ -1,0 +1,126 @@
+<div class="space-y-4">
+    {% for unit in units %}
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <!-- Cabecera clicable del acordeon -->
+            <button
+                type="button"
+                onclick="toggleStudentUnit('{{ unit.id }}')"
+                class="w-full flex items-center justify-between gap-4 p-6 text-left hover:bg-slate-50 transition"
+            >
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">
+                        Unit {{ unit.order }}: {{ unit.title }}
+                    </h2>
+                    {% if unit.description %}
+                        <p class="text-sm text-slate-600 mt-1">{{ unit.description }}</p>
+                    {% endif %}
+                </div>
+                <span id="student-arrow-{{ unit.id }}" class="text-xs font-semibold text-slate-500 shrink-0">
+                    {% if forloop.first %}Hide{% else %}Open{% endif %}
+                </span>
+            </button>
+
+            <!-- Contenido desplegable -->
+            <div id="student-unit-body-{{ unit.id }}" class="student-unit-body px-6 pb-6 {% if not forloop.first %}hidden{% endif %}">
+                {% if unit.objectives %}
+                    <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 mb-5">
+                        <h3 class="text-sm font-bold text-indigo-900 mb-2">Objectives</h3>
+                        <ul class="list-disc list-inside space-y-1 text-sm text-indigo-900">
+                            {% for line in unit.objectives.splitlines %}
+                                {% if line.strip %}
+                                    <li>{{ line }}</li>
+                                {% endif %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <div>
+                    <h3 class="text-sm font-semibold text-slate-700 mb-3">Lessons</h3>
+                    <div class="space-y-4">
+                        {% for lesson in unit.lessons.all %}
+                            <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-4 space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <h4 class="text-base font-bold text-indigo-950">
+                                        {{ lesson.order }}. {{ lesson.title }}
+                                    </h4>
+                                    {% if lesson.id in completed_lesson_ids %}
+                                        <span class="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full">
+                                            Completed
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                {% if lesson.content %}
+                                    <div class="text-sm text-indigo-900 leading-relaxed space-y-2">
+                                        {{ lesson.content|linebreaks }}
+                                    </div>
+                                {% endif %}
+
+                                {% if lesson.video_url %}
+                                    <div class="bg-white/80 border border-indigo-200 rounded-lg p-3 flex items-center justify-between gap-3">
+                                        <span class="text-xs font-medium text-indigo-900 truncate">{{ lesson.video_url }}</span>
+                                        <a href="{{ lesson.video_url }}" target="_blank" rel="noopener noreferrer" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0 transition">
+                                            Watch Video
+                                        </a>
+                                    </div>
+                                {% endif %}
+
+                                {% if lesson.audio_file %}
+                                    <div class="bg-white/80 border border-indigo-200 rounded-lg p-3">
+                                        <p class="text-xs font-semibold text-indigo-900 mb-1.5">Listening Audio</p>
+                                        <audio controls class="w-full">
+                                            <source src="{{ lesson.audio_file.url }}">
+                                            Your browser does not support the audio element.
+                                        </audio>
+                                    </div>
+                                {% endif %}
+
+                                {% if lesson.materials.all %}
+                                    <div class="pt-2 border-t border-indigo-200/70 space-y-1.5">
+                                        <p class="text-xs font-bold text-indigo-900">Materials</p>
+                                        {% for material in lesson.materials.all %}
+                                            <div class="flex items-center justify-between text-xs bg-white/80 border border-indigo-200 rounded-lg px-3 py-2">
+                                                <span class="font-medium text-slate-800">{{ material.title }}</span>
+                                                {% if material.file %}
+                                                    <a href="{{ material.file.url }}" target="_blank" class="font-semibold text-indigo-600 hover:underline">Download</a>
+                                                {% elif material.external_url %}
+                                                    <a href="{{ material.external_url }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-600 hover:underline">Open Link</a>
+                                                {% endif %}
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% empty %}
+                            <p class="text-sm text-slate-500">No lessons in this unit yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% empty %}
+        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-600">
+            No units available in this course yet.
+        </div>
+    {% endfor %}
+</div>
+
+<script>
+    function toggleStudentUnit(unitId) {
+        const targetBody = document.getElementById('student-unit-body-' + unitId);
+        const isCurrentlyHidden = targetBody.classList.contains('hidden');
+
+        document.querySelectorAll('.student-unit-body').forEach(body => {
+            body.classList.add('hidden');
+        });
+        document.querySelectorAll('[id^="student-arrow-"]').forEach(label => {
+            label.textContent = 'Open';
+        });
+
+        if (isCurrentlyHidden) {
+            targetBody.classList.remove('hidden');
+            document.getElementById('student-arrow-' + unitId).textContent = 'Hide';
+        }
+    }
+</script>
