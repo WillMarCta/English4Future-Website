@@ -1,8 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, get_object_or_404, redirect
 from users.decorators import is_teacher_or_admin
-from .forms import LessonForm, UnitForm
-from .models import Course, Lesson, LessonProgress, Unit
+from .forms import LessonForm, LessonMaterialForm, UnitForm
+from .models import Course, Lesson, LessonMaterial, LessonProgress, Unit
 
 
 
@@ -182,5 +182,32 @@ def lesson_delete(request, lesson_id):
 
     if request.method == 'POST':
         lesson.delete()
+
+    return redirect('course_detail', course_id=course.id)
+
+@is_teacher_or_admin
+def material_add(request, lesson_id):
+    """material add linked with lesson id"""
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+    course = lesson.unit.course
+
+    if request.method == 'POST':
+        form = LessonMaterialForm(request.POST, request.FILES)
+        if form.is_valid():
+            material = form.save(commit=False)
+            material.lesson = lesson
+            material.created_by = request.user
+            material.save()
+    
+    return redirect('course_detail', course_id=course.id)
+
+@is_teacher_or_admin
+def material_delete(request, material_id):
+    """delete an existing material"""
+    material = get_object_or_404(LessonMaterial, id=material_id)
+    course = material.lesson.unit.course
+
+    if request.method == 'POST':
+        material.delete()
 
     return redirect('course_detail', course_id=course.id)
