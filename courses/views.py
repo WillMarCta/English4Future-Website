@@ -3,6 +3,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from users.decorators import is_teacher_or_admin
 from .forms import LessonForm, LessonMaterialForm, UnitForm
 from .models import Course, Lesson, LessonMaterial, LessonProgress, Unit
+from django.urls import reverse
+from django.utils import timezone
 
 
 
@@ -211,3 +213,20 @@ def material_delete(request, material_id):
         material.delete()
 
     return redirect('course_detail', course_id=course.id)
+
+@login_required
+def lesson_toggle_complete(request, lesson_id):
+    """Toggle completion status of a lesson for the logged-in student."""
+    lesson = get_object_or_404(Lesson, id=lesson_id)
+    course = lesson.unit.course
+
+    if request.method == 'POST':
+        progress, _ = LessonProgress.objects.get_or_create(
+            student=request.user,
+            lesson=lesson,
+        )
+        progress.completed = not progress.completed
+        progress.completed_at = timezone.now() if progress.completed else None
+        progress.save()
+
+    return redirect(f"{reverse('course_detail', args=[course.id])}?lesson={lesson.id}")
