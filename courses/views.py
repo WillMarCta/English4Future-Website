@@ -42,9 +42,9 @@ def courses(request):
 
 @login_required
 def course_detail(request, course_id):
-    """Display a course details with its units and lessons"""
+    """Display course details with its units and lessons."""
     course = get_object_or_404(Course, id=course_id)
-    units = course.units.prefetch_related('lessons').all()
+    units = list(course.units.prefetch_related('lessons__materials').all())
     completed_lesson_ids = set(
         LessonProgress.objects.filter(
             student=request.user,
@@ -52,10 +52,20 @@ def course_detail(request, course_id):
         ).values_list('lesson_id', flat=True)
     )
 
+    all_lessons = [lesson for unit in units for lesson in unit.lessons.all()]
+    for index, lesson in enumerate(all_lessons):
+        lesson.prev_lesson = all_lessons[index - 1] if index > 0 else None
+        lesson.next_lesson = all_lessons[index + 1] if index < len(all_lessons) - 1 else None
+
+    requested_id = request.GET.get('lesson')
+    selected_lesson = next(
+        (lesson for lesson in all_lessons if str(lesson.id) == requested_id),
+        all_lessons[0] if all_lessons else None,
+    )
+
     can_manage = (
         hasattr(request.user, 'profile')
         and request.user.profile.role in ('teacher', 'admin')
-
     )
 
     return render(
@@ -64,10 +74,14 @@ def course_detail(request, course_id):
         {
             'course': course,
             'units': units,
+            'all_lessons': all_lessons,
+            'selected_lesson_id': selected_lesson.id if selected_lesson else None,
+            'selected_unit_id': selected_lesson.unit_id if selected_lesson else None,
             'completed_lesson_ids': completed_lesson_ids,
             'can_manage': can_manage,
         },
-    )   
+    )
+
 
 @is_teacher_or_admin
 def unit_create(request, course_id):
